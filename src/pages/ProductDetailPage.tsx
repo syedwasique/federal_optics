@@ -5,6 +5,8 @@ import { useCart, FEDERAL_OPTICAL_PHONE } from '../context/CartContext';
 import type { ContactLensPowerSelection } from '../context/CartContext';
 import { useNavigation } from '../context/NavigationContext';
 import { ProductCard } from '../components/ProductCard';
+import { AccessorySuggestions } from '../components/AccessorySuggestions';
+import { suggestedAccessoriesFor, suggestionTitleFor } from '../data/accessorySuggestions';
 import { GlassesPowerCard, DEFAULT_GLASSES_RX, glassesRxToSelection } from '../components/GlassesPowerCard';
 import type { GlassesRx } from '../components/GlassesPowerCard';
 import { PrescriptionCardUpload } from '../components/PrescriptionCardUpload';
@@ -20,7 +22,7 @@ import {
   Plus,
   Minus,
   ChevronRight,
-  Ruler,
+  ChevronDown,
   Eye,
   CheckCircle2,
   Sparkles,
@@ -73,9 +75,11 @@ export const ProductDetailPage: React.FC = () => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
   const [selectedColor, setSelectedColor] = useState<string>(initialColor);
-  const [selectedLens, setSelectedLens] = useState<LensPackageOption>(
-    LENS_PACKAGE_OPTIONS[0]
-  );
+  // Lens technology is optional: nothing is chosen until the customer taps an option,
+  // and tapping the chosen option again removes it (frame only).
+  const [selectedLens, setSelectedLens] = useState<LensPackageOption | undefined>(undefined);
+  const toggleLens = (opt: LensPackageOption) =>
+    setSelectedLens(prev => (prev?.id === opt.id ? undefined : opt));
   const [quantity, setQuantity] = useState(1);
   const [addedAnimation, setAddedAnimation] = useState(false);
 
@@ -108,7 +112,7 @@ export const ProductDetailPage: React.FC = () => {
     setSelectedColor(params.color || matched?.name || product.availableColors[0]?.name || 'Standard');
     setActiveImageIndex(0);
     setSelectedPack(product.packOptions?.[0]);
-    setSelectedLens(LENS_PACKAGE_OPTIONS[0]);
+    setSelectedLens(undefined);
     setHasPower(product.category === 'clear-contacts');
     setQuantity(1);
     setSamePower(true);
@@ -155,11 +159,17 @@ export const ProductDetailPage: React.FC = () => {
   const lensForOrder = takesLensPackage(product) ? selectedLens : undefined;
   const lensPrice = lensForOrder ? lensForOrder.price : 0;
   const totalPrice = (basePrice + lensPrice) * quantity;
+  const wasPrice = product.originalPrice
+    ? ((selectedPack ? selectedPack.price : product.originalPrice) + lensPrice) * quantity
+    : 0;
 
   // Related products
   const relatedProducts = PRODUCTS.filter(
     p => p.id !== product.id && (p.category === product.category || p.gender === product.gender)
   ).slice(0, 4);
+
+  // Small add-ons for this product (case, cleaner, cord, lens solution…)
+  const accessorySuggestions = suggestedAccessoriesFor([product]);
 
   const handleAddToCart = () => {
     addToCart(product, selectedColor, lensForOrder, quantity, selectedPack, powerSelection, rxCard ?? undefined);
@@ -319,91 +329,6 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           )}
 
-          {/* Frame Measurements Specs Box (if eyeglasses or sunglasses) */}
-          {product.measurements && (
-            <div className="bg-[#FAF8F5] rounded-2xl border border-[#E8E3D8] p-5 space-y-3 mt-6">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8C7048]">
-                <Ruler className="w-4 h-4 text-[#C5A880]" />
-                <span>Optical Frame Architecture & Measurements</span>
-              </div>
-              <div className={`grid ${product.measurements.frameWeight ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2 sm:gap-3 text-center text-xs pt-1`}>
-                <div className="bg-white rounded-xl p-3 border border-[#E8E3D8]">
-                  <span className="text-[10px] text-stone-500 block">Lens Width</span>
-                  <span className="font-bold text-sm text-stone-900 tabular-nums lining-nums">{product.measurements.lensWidth} mm</span>
-                </div>
-                <div className="bg-white rounded-xl p-3 border border-[#E8E3D8]">
-                  <span className="text-[10px] text-stone-500 block">Bridge Width</span>
-                  <span className="font-bold text-sm text-stone-900 tabular-nums lining-nums">{product.measurements.bridgeWidth} mm</span>
-                </div>
-                <div className="bg-white rounded-xl p-3 border border-[#E8E3D8]">
-                  <span className="text-[10px] text-stone-500 block">Temple Length</span>
-                  <span className="font-bold text-sm text-stone-900 tabular-nums lining-nums">{product.measurements.templeLength} mm</span>
-                </div>
-                {product.measurements.frameWeight && (
-                  <div className="bg-white rounded-xl p-3 border border-[#E8E3D8]">
-                    <span className="text-[10px] text-stone-500 block">Total Weight</span>
-                    <span className="font-bold text-sm text-stone-900 tabular-nums lining-nums">{product.measurements.frameWeight}</span>
-                  </div>
-                )}
-              </div>
-              <p className="text-[11px] text-stone-500 text-center">
-                Need customized fitting advice? Message our optometrists on WhatsApp ({FEDERAL_OPTICAL_PHONE}).
-              </p>
-            </div>
-          )}
-
-          {/* Contact Lens Technical & Ocular Parameters Box (clear lenses only: the client asked
-              for it to be removed from colour contact lenses) */}
-          {product.category === 'clear-contacts' && (
-            <div className="bg-[#FAF8F5] rounded-2xl border border-[#E8E3D8] p-5 space-y-3 mt-6">
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#8C7048]">
-                <div className="flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-[#C5A880]" />
-                  <span>Certified Ocular Specifications</span>
-                </div>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  Safety Approved
-                </span>
-              </div>
-              {/* only the specs this lens actually has (no made-up defaults) */}
-              {(() => {
-                const specs = [
-                  { label: 'Base Curve', value: product.lensBaseCurve },
-                  { label: 'Diameter', value: product.lensDiameter },
-                  { label: 'Water Content', value: product.lensWaterContent },
-                  { label: 'Wear Cycle', value: product.disposability?.replace('-', ' '), capitalize: true },
-                ].filter(s => s.value);
-                if (!specs.length) return null;
-                return (
-                  <div className={`grid ${specs.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : specs.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-3 text-center text-xs pt-1`}>
-                    {specs.map(s => (
-                      <div key={s.label} className="bg-white rounded-xl p-3 border border-[#E8E3D8]">
-                        <span className="text-[10px] text-stone-500 block">{s.label}</span>
-                        <span className={`font-bold text-sm text-stone-900 tabular-nums lining-nums ${s.capitalize ? 'capitalize' : ''}`}>
-                          {s.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-              {product.lensPowerRange && (
-                <div className="p-3 bg-white rounded-xl border border-[#E8E3D8] text-xs">
-                  <span className="text-stone-500 block text-[10px] mb-0.5 uppercase tracking-wider font-semibold">Available Power Range:</span>
-                  <span className="font-semibold text-stone-900">{product.lensPowerRange}</span>
-                </div>
-              )}
-              <div className="p-3 bg-white rounded-xl border border-[#E8E3D8] flex items-center justify-between text-xs">
-                <span className="text-stone-600 font-medium">Package Contents:</span>
-                <span className="font-semibold text-stone-900">
-                  {selectedPack ? selectedPack.name : (product.category === 'clear-contacts' ? 'Sterile Contact Lenses + Sterile Storage Case' : '2 Sterile Lenses (1 Pair) + Sterile Case Included')}
-                </span>
-              </div>
-              <p className="text-[11px] text-stone-500 text-center">
-                Available in Plano (Zero Power) or Prescription correction. WhatsApp our clinic at {FEDERAL_OPTICAL_PHONE}.
-              </p>
-            </div>
-          )}
         </div>
 
         {/* RIGHT: Product Details & Purchase Form */}
@@ -427,14 +352,60 @@ export const ProductDetailPage: React.FC = () => {
               {product.description}
             </p>
 
+            {/* Measurements & technical specs: kept inside the description, closed by default,
+                so they are there for customers who want them without being shown as big cards. */}
+            {(() => {
+              const rows: { label: string; value?: string }[] = product.measurements
+                ? [
+                    { label: 'Lens width', value: `${product.measurements.lensWidth} mm` },
+                    { label: 'Bridge width', value: `${product.measurements.bridgeWidth} mm` },
+                    { label: 'Temple length', value: `${product.measurements.templeLength} mm` },
+                    { label: 'Weight', value: product.measurements.frameWeight }
+                  ]
+                : product.category === 'clear-contacts'
+                ? [
+                    { label: 'Base curve', value: product.lensBaseCurve },
+                    { label: 'Diameter', value: product.lensDiameter },
+                    { label: 'Water content', value: product.lensWaterContent },
+                    { label: 'Wear cycle', value: product.disposability?.replace('-', ' ') },
+                    { label: 'Power range', value: product.lensPowerRange },
+                    {
+                      label: 'Package contents',
+                      value: selectedPack ? selectedPack.name : 'Sterile Contact Lenses + Sterile Storage Case'
+                    }
+                  ]
+                : [];
+              const shown = rows.filter(r => r.value);
+              if (!shown.length) return null;
+              return (
+                <details className="group pt-1 text-xs sm:text-sm">
+                  <summary className="inline-flex items-center gap-1 cursor-pointer select-none font-semibold text-[#8C7048] hover:text-stone-900 list-none [&::-webkit-details-marker]:hidden">
+                    <span>{product.measurements ? 'Product details & measurements' : 'Product details & specifications'}</span>
+                    <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <dl className="mt-2 space-y-1 text-stone-600">
+                    {shown.map(r => (
+                      <div key={r.label} className="flex gap-2">
+                        <dt className="min-w-[7.5rem] text-stone-500">{r.label}:</dt>
+                        <dd className="text-stone-800 tabular-nums lining-nums first-letter:uppercase">{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-2 text-[11px] text-stone-500">
+                    Measurements are approximate. For fitting advice, message us on WhatsApp ({FEDERAL_OPTICAL_PHONE}).
+                  </p>
+                </details>
+              );
+            })()}
+
             {/* Price display */}
             <div className="pt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-sans text-2xl sm:text-3xl font-bold text-stone-950 tabular-nums lining-nums whitespace-nowrap">
                 Rs. {totalPrice.toLocaleString()}
               </span>
-              {product.originalPrice && (
+              {wasPrice > totalPrice && (
                 <span className="font-sans text-sm text-stone-400 line-through font-normal tabular-nums lining-nums whitespace-nowrap">
-                  Rs. {((selectedPack ? selectedPack.price : product.originalPrice) * quantity).toLocaleString()}
+                  Rs. {wasPrice.toLocaleString()}
                 </span>
               )}
               {lensForOrder && lensPrice > 0 && (
@@ -564,16 +535,39 @@ export const ProductDetailPage: React.FC = () => {
                 <span className="font-bold text-stone-900 uppercase tracking-wider">
                   Select Lens Technology (Optional)
                 </span>
+                {selectedLens && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLens(undefined)}
+                    className="text-[11px] font-semibold text-[#8C7048] underline underline-offset-2 hover:text-stone-900 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
               </div>
+              <p className="text-[11px] text-stone-500 -mt-1">
+                {selectedLens
+                  ? 'Tap the selected option again to remove it.'
+                  : 'No lens upgrade selected: frame price only. Tap an option to add it.'}
+              </p>
 
               <div className="space-y-2">
                 {LENS_PACKAGE_OPTIONS.map(opt => {
-                  const isSelected = selectedLens.id === opt.id;
+                  const isSelected = selectedLens?.id === opt.id;
                   const isCustomWhatsApp = opt.id === 'custom-tech-whatsapp';
                   return (
                     <div
                       key={opt.id}
-                      onClick={() => setSelectedLens(opt)}
+                      role="checkbox"
+                      aria-checked={isSelected}
+                      tabIndex={0}
+                      onClick={() => toggleLens(opt)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleLens(opt);
+                        }
+                      }}
                       className={`p-3.5 rounded-xl border transition-all cursor-pointer text-xs ${
                         isSelected
                           ? isCustomWhatsApp
@@ -588,8 +582,10 @@ export const ProductDetailPage: React.FC = () => {
                             type="radio"
                             name="lens-option"
                             checked={isSelected}
-                            onChange={() => setSelectedLens(opt)}
-                            className={isCustomWhatsApp ? "accent-[#25D366]" : "accent-[#C5A880]"}
+                            readOnly
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className={`pointer-events-none ${isCustomWhatsApp ? "accent-[#25D366]" : "accent-[#C5A880]"}}`}
                           />
                           <span className="text-stone-900">{opt.name}</span>
                           {opt.badge && (
@@ -896,11 +892,14 @@ export const ProductDetailPage: React.FC = () => {
             </button>
           </div>
 
+          {/* Accessories that go with this product */}
+          <AccessorySuggestions items={accessorySuggestions} title={suggestionTitleFor(product.category)} />
+
           {/* Trust assurances */}
           <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[#E8E3D8] text-[11px] text-stone-600">
             <div className="flex flex-col items-center text-center gap-1 p-2 bg-[#F3EFE8]/50 rounded-xl">
               <Truck className="w-4 h-4 text-[#C5A880]" />
-              <span className="font-semibold text-stone-900">Free Delivery</span>
+              <span className="font-semibold text-stone-900">Secure Delivery</span>
               <span className="text-[10px] text-stone-500">Across Pakistan</span>
             </div>
             <div className="flex flex-col items-center text-center gap-1 p-2 bg-[#F3EFE8]/50 rounded-xl">

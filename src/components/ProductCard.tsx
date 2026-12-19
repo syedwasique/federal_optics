@@ -82,14 +82,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '
       onClick={() => openProduct(product.id, selectedColor)}
       className={`@container group relative bg-white rounded-2xl border border-[#E8E3D8] hover:border-[#C5A880]/60 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 flex flex-col justify-between overflow-hidden cursor-pointer ${className}`}
     >
-      {/* Frame Dimensions or Lens Disposability badge */}
-      {product.measurements ? (
-        <div className="absolute top-2 right-2 @[15rem]:top-3 @[15rem]:right-3 z-10">
-          <span className="px-2 py-0.5 rounded bg-[#FAF8F5]/90 backdrop-blur-xs text-stone-600 text-[10px] font-medium border border-[#E8E3D8]">
-            {product.frameSize || `${product.measurements.lensWidth}mm`}
-          </span>
-        </div>
-      ) : product.category === 'clear-contacts' ? (
+      {/* Lens disposability badge (frame measurements are kept in the product page's details, not on the card) */}
+      {product.category === 'clear-contacts' ? (
         <div className="absolute top-2 right-2 @[15rem]:top-3 @[15rem]:right-3 z-10">
           <span className="px-2.5 py-0.5 rounded-full bg-[#FAF8F5]/95 backdrop-blur-xs text-[#8C7048] text-[10px] font-semibold border border-[#E8E3D8] shadow-xs">
             {DISPOSABILITY_BADGE[product.disposability ?? ''] ?? 'Contact Lens'}

@@ -111,7 +111,7 @@ export const PolicyPage: React.FC = () => {
                   For ready-to-wear sunglasses and in-stock contact lenses, delivery within Karachi typically takes <strong>24 to 48 hours</strong>. For prescription eyeglasses requiring custom CNC diamond edging and power calibration in our Karachi optical lab, dispatch takes <strong>2 to 4 working days</strong>.
                 </p>
                 <p>
-                  Orders over PKR 5,000 qualify for complimentary standard delivery within Karachi city limits.
+                  Standard delivery charge within Karachi: <strong>Rs. 200</strong> per order.
                 </p>
 
                 <h3 className="font-heading text-lg font-semibold text-stone-900 pt-3">2. Nationwide Pakistan Deliveries</h3>
@@ -119,6 +119,7 @@ export const PolicyPage: React.FC = () => {
                   We partner with Pakistan’s most reliable courier networks (TCS, Leopard Couriers, and M&P) to service Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, Quetta, Gujranwala, Sialkot, and all other cities.
                 </p>
                 <ul className="list-disc pl-5 space-y-1">
+                  <li>Standard delivery charge outside Karachi: <strong>Rs. 450</strong> per order.</li>
                   <li>Standard nationwide transit time: <strong>3 to 5 business days</strong> after optical glazing.</li>
                   <li>Real-time SMS tracking number issued immediately upon shipment handover.</li>
                 </ul>
@@ -130,7 +131,7 @@ export const PolicyPage: React.FC = () => {
                 <ul className="list-disc pl-5 space-y-1">
                   <li>Dispatched via DHL Express Air Priority.</li>
                   <li>International transit time: <strong>5 to 8 business days</strong>.</li>
-                  <li>Payment details for international orders are shared by our sales team on WhatsApp.</li>
+                  <li>Delivery charges and payment details for international orders are shared by our sales team on WhatsApp.</li>
                 </ul>
               </div>
             </div>

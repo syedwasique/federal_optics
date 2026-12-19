@@ -1,9 +1,18 @@
 import React, { useSyncExternalStore } from 'react';
 import { useCart } from '../context/CartContext';
-import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, ShieldCheck, FileImage } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, ShieldCheck, FileImage, Truck } from 'lucide-react';
 import { describePowerShort } from '../utils/powerFormat';
 import { AdvancePaymentNotice } from './AdvancePaymentNotice';
+import { AccessorySuggestions } from './AccessorySuggestions';
+import { suggestedAccessoriesFor, suggestionTitleFor } from '../data/accessorySuggestions';
 import { getCard, getCardsVersion, subscribeCards } from '../utils/prescriptionCards';
+import type { DeliveryZone } from '../utils/delivery';
+import { KARACHI_DELIVERY_FEE, PAKISTAN_DELIVERY_FEE } from '../utils/delivery';
+
+const DELIVERY_CHOICES: { zone: DeliveryZone; label: string; fee: number }[] = [
+  { zone: 'karachi', label: 'Karachi', fee: KARACHI_DELIVERY_FEE },
+  { zone: 'pakistan', label: 'Outside Karachi', fee: PAKISTAN_DELIVERY_FEE }
+];
 
 export const CartDrawer: React.FC = () => {
   // re-render when a prescription photo is added or wiped
@@ -16,14 +25,18 @@ export const CartDrawer: React.FC = () => {
     updateQuantity,
     subtotal,
     totalCount,
-    triggerCheckoutCart
+    triggerCheckoutCart,
+    deliveryZone,
+    setDeliveryZone
   } = useCart();
 
   if (!isCartOpen) return null;
 
-  const freeShippingThreshold = 5000;
-  const progressPercent = Math.min(100, (subtotal / freeShippingThreshold) * 100);
-  const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
+  // Suggest add-ons for what's in the bag, leaving out anything already in it
+  const bagProducts = cart.map(i => i.product);
+  const suggestions = suggestedAccessoriesFor(bagProducts, [], 3);
+  const mainCategories = [...new Set(bagProducts.filter(p => p.category !== 'accessories').map(p => p.category))];
+  const suggestionTitle = mainCategories.length === 1 ? suggestionTitleFor(mainCategories[0]) : 'Complete your order';
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
@@ -51,23 +64,36 @@ export const CartDrawer: React.FC = () => {
             </button>
           </div>
 
-          {/* Free shipping banner */}
-          <div className="px-5 py-3 bg-[#F3EFE8] border-b border-[#E8E3D8] text-xs">
-            {remainingForFree > 0 ? (
-              <p className="text-stone-700">
-                Add <span className="font-semibold text-stone-900">Rs. {remainingForFree.toLocaleString()}</span> more to unlock <span className="font-semibold text-[#8C7048]">Free Shipping across Pakistan</span>!
-              </p>
-            ) : (
-              <p className="text-emerald-700 font-semibold flex items-center gap-1.5">
-                <span>✓</span> You have unlocked Free Nationwide Shipping!
-              </p>
-            )}
-            <div className="w-full bg-[#E8E3D8] h-1.5 rounded-full mt-2 overflow-hidden">
-              <div
-                className="bg-[#C5A880] h-full rounded-full transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
+          {/* Delivery charges: Karachi Rs. 200, rest of Pakistan Rs. 450 (international quoted on WhatsApp) */}
+          <div className="px-5 py-3 bg-[#F3EFE8] border-b border-[#E8E3D8] text-xs space-y-2">
+            <p className="flex items-center gap-1.5 font-semibold text-stone-800">
+              <Truck className="w-3.5 h-3.5 text-[#8C7048]" /> Secure delivery to:
+            </p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Delivery area">
+              {DELIVERY_CHOICES.map(c => {
+                const active = deliveryZone === c.zone;
+                return (
+                  <button
+                    key={c.zone}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setDeliveryZone(c.zone)}
+                    className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[#C5A880] bg-white ring-2 ring-[#C5A880]/25'
+                        : 'border-[#E8E3D8] bg-white/60 hover:border-stone-300'
+                    }`}
+                  >
+                    <span className="block font-semibold text-stone-900">{c.label}</span>
+                    <span className="block text-[11px] text-stone-500 tabular-nums lining-nums">Rs. {c.fee.toLocaleString()} delivery</span>
+                  </button>
+                );
+              })}
             </div>
+            {deliveryZone === 'international' && (
+              <p className="text-[11px] text-stone-600">International order: our team shares the delivery charge on WhatsApp.</p>
+            )}
           </div>
 
           {/* Items + checkout: on phones they scroll together so the items are never squeezed;
@@ -197,6 +223,15 @@ export const CartDrawer: React.FC = () => {
                 );
               })
             )}
+            {cart.length > 0 && suggestions.length > 0 && (
+              <div className="pt-4">
+                <AccessorySuggestions
+                  items={suggestions}
+                  title={suggestionTitle}
+                  onOpenProduct={() => setIsCartOpen(false)}
+                />
+              </div>
+            )}
           </div>
 
           {/* Footer / Checkout */}
@@ -208,7 +243,7 @@ export const CartDrawer: React.FC = () => {
                   Rs. {subtotal.toLocaleString()}
                 </span>
               </div>
-              <AdvancePaymentNotice total={subtotal} />
+              <AdvancePaymentNotice itemsTotal={subtotal} zone={deliveryZone} />
 
               <button
                 onClick={() => {

@@ -1,10 +1,19 @@
 import React from 'react';
 import { Wallet } from 'lucide-react';
 import { ADVANCE_PERCENT, advanceOf } from '../utils/advance';
+import type { DeliveryZone } from '../utils/delivery';
+import { deliveryFeeOf, deliveryLabelOf } from '../utils/delivery';
 
 /* 50% advance notice shown with the order total, in the bag and in the WhatsApp order window.
+   The total includes the delivery charge for the chosen zone; the advance is worked out on that.
    The sales team sends the account number on WhatsApp; the order is confirmed once the advance is paid. */
-export const AdvancePaymentNotice: React.FC<{ total: number; className?: string }> = ({ total, className = '' }) => {
+export const AdvancePaymentNotice: React.FC<{ itemsTotal: number; zone: DeliveryZone; className?: string }> = ({
+  itemsTotal,
+  zone,
+  className = ''
+}) => {
+  const deliveryFee = deliveryFeeOf(zone);
+  const total = itemsTotal + (deliveryFee ?? 0);
   const advance = advanceOf(total);
   const row = 'flex justify-between items-baseline gap-3';
   return (
@@ -15,7 +24,17 @@ export const AdvancePaymentNotice: React.FC<{ total: number; className?: string 
       </p>
       <div className="space-y-1 text-xs tabular-nums lining-nums">
         <div className={row}>
-          <span className="text-stone-600">Order total</span>
+          <span className="text-stone-600">Items</span>
+          <span className="whitespace-nowrap font-semibold text-stone-900">Rs. {itemsTotal.toLocaleString()}</span>
+        </div>
+        <div className={row}>
+          <span className="text-stone-600">{deliveryLabelOf(zone)}</span>
+          <span className="whitespace-nowrap font-semibold text-stone-900">
+            {deliveryFee !== null ? `Rs. ${deliveryFee.toLocaleString()}` : 'Shared on WhatsApp'}
+          </span>
+        </div>
+        <div className={`${row} border-t border-[#E8DCC4] pt-1`}>
+          <span className="font-semibold text-stone-900">Order total</span>
           <span className="whitespace-nowrap font-semibold text-stone-900">Rs. {total.toLocaleString()}</span>
         </div>
         <div className={row}>
@@ -28,7 +47,8 @@ export const AdvancePaymentNotice: React.FC<{ total: number; className?: string 
         </div>
       </div>
       <p className="text-[11px] text-stone-600 leading-snug">
-        After you send your order on WhatsApp, our sales team will share the account number for the advance.
+        After you send your order on WhatsApp, our sales team will share the account number for the advance
+        {deliveryFee === null ? ' and the international delivery charge' : ''}.
       </p>
     </div>
   );

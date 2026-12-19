@@ -40,7 +40,7 @@ const FAQS: FaqItem[] = [
     category: 'Shipping & Delivery',
     question: 'How fast is delivery within Karachi and across Pakistan?',
     answer:
-      'For Karachi deliveries, in-stock non-prescription sunglasses and contact lenses are typically delivered within 24 to 48 hours. Custom prescription glazed eyeglasses take 2 to 4 working days for automated edging and calibration. Deliveries across Lahore, Islamabad, Rawalpindi, Peshawar, Quetta, and other cities take 3 to 5 business days via tracked TCS/Leopard couriers.'
+      'For Karachi deliveries, in-stock non-prescription sunglasses and contact lenses are typically delivered within 24 to 48 hours. Custom prescription glazed eyeglasses take 2 to 4 working days for automated edging and calibration. Deliveries across Lahore, Islamabad, Rawalpindi, Peshawar, Quetta, and other cities take 3 to 5 business days via tracked TCS/Leopard couriers. Standard delivery charges are Rs. 200 within Karachi and Rs. 450 for the rest of Pakistan, added to your order total at checkout.'
   },
   {
     category: 'Shipping & Delivery',

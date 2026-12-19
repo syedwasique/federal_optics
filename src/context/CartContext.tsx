@@ -5,6 +5,8 @@ import type { PrescriptionCardRef } from '../utils/prescriptionCards';
 import { getCard, removeCard, removeCards } from '../utils/prescriptionCards';
 import { describePowerForWhatsApp } from '../utils/powerFormat';
 import { ADVANCE_PERCENT, advanceOf } from '../utils/advance';
+import type { DeliveryZone } from '../utils/delivery';
+import { deliveryFeeOf, zoneOfCity } from '../utils/delivery';
 
 /** Power chosen on the product page: contact lenses or glasses (eyeglasses/sunglasses). */
 export interface ContactLensPowerSelection {
@@ -89,11 +91,15 @@ interface CartContextType {
   generateWhatsAppUrl: (customer: CustomerOrderInfo, singleItem?: CartItem | null) => string;
   /** Wipe the prescription photos of these items from memory (after the order is sent). */
   discardPrescriptionCards: (items: CartItem[]) => void;
+  /** Where the order is delivered; sets the delivery charge (Karachi Rs. 200, rest of Pakistan Rs. 450). */
+  deliveryZone: DeliveryZone;
+  setDeliveryZone: (zone: DeliveryZone) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const CART_STORAGE_KEY = 'federal_optical_cart_v1';
+const DELIVERY_ZONE_KEY = 'federal_delivery_zone';
 export const FEDERAL_OPTICAL_PHONE = '0300-2265650';
 export const FEDERAL_OPTICAL_PHONE_INTL = '+92 323 2265650';
 export const FEDERAL_OPTICAL_WHATSAPP_NUMBER = '923002265650'; // standard WhatsApp API format
@@ -123,6 +129,25 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return [];
     }
   });
+
+  const [deliveryZone, setDeliveryZoneState] = useState<DeliveryZone>(() => {
+    try {
+      const saved = localStorage.getItem(DELIVERY_ZONE_KEY);
+      if (saved === 'karachi' || saved === 'pakistan' || saved === 'international') return saved;
+      const customer = JSON.parse(localStorage.getItem('federal_customer_info') || 'null');
+      return zoneOfCity(customer?.city);
+    } catch {
+      return 'karachi';
+    }
+  });
+  const setDeliveryZone = (zone: DeliveryZone) => {
+    setDeliveryZoneState(zone);
+    try {
+      localStorage.setItem(DELIVERY_ZONE_KEY, zone);
+    } catch {
+      /* storage unavailable */
+    }
+  };
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
@@ -282,7 +307,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       itemsText += `   • Qty: ${item.quantity} × Rs. ${unitTotal.toLocaleString()} = *Rs. ${lineTotal.toLocaleString()}*\n`;
       itemsText += `   • Product Link: ${productLink(item)}\n\n`;
     });
-    const advance = advanceOf(itemsTotal);
+    const zone = zoneOfCity(customer.city);
+    const deliveryFee = deliveryFeeOf(zone);
+    const orderTotal = itemsTotal + (deliveryFee ?? 0);
+    const advance = advanceOf(orderTotal);
 
     const lines = [
       `👓 *NEW ORDER REQUEST — FEDERAL OPTICAL*`,
@@ -292,10 +320,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       itemsText.trim(),
       `---------------------------------------`,
       `*ORDER SUMMARY:*`,
-      `• *Order Total:* Rs. ${itemsTotal.toLocaleString()}`,
+      `• *Items Total:* Rs. ${itemsTotal.toLocaleString()}`,
+      deliveryFee !== null
+        ? `• *Delivery Charges (${zone === 'karachi' ? 'Karachi' : 'Outside Karachi'}):* Rs. ${deliveryFee.toLocaleString()}`
+        : `• *Delivery Charges (International):* To be confirmed on WhatsApp`,
+      `• *Order Total:* Rs. ${orderTotal.toLocaleString()}${deliveryFee === null ? ' + international delivery' : ''}`,
       `• *Advance Payment (${ADVANCE_PERCENT}%):* Rs. ${advance.toLocaleString()}`,
-      `• *Balance on Delivery:* Rs. ${(itemsTotal - advance).toLocaleString()}`,
-      `• *Estimated Shipping:* Standard Delivery (Karachi Same/Next Day • Nationwide 2–3 Days • International Express)`,
+      `• *Balance on Delivery:* Rs. ${(orderTotal - advance).toLocaleString()}`,
       `\n_Please send me the account details for the ${ADVANCE_PERCENT}% advance. I understand my order is confirmed once the advance is received._`,
       `\n*CUSTOMER DETAILS:*`,
       `• *Full Name:* ${customer.name}`,
@@ -331,7 +362,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         triggerCheckoutCart,
         triggerQuickOrder,
         generateWhatsAppUrl,
-        discardPrescriptionCards
+        discardPrescriptionCards,
+        deliveryZone,
+        setDeliveryZone
       }}
     >
       {children}

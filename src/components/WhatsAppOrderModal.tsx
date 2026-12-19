@@ -4,6 +4,7 @@ import type { CartItem, CustomerOrderInfo } from '../context/CartContext';
 import { X, MessageSquare, ShieldCheck, Truck, CheckCircle2, ArrowRight, Copy, Download, Share2, Lock, FileImage } from 'lucide-react';
 import { describePowerShort } from '../utils/powerFormat';
 import { AdvancePaymentNotice } from './AdvancePaymentNotice';
+import { defaultCityOf, zoneOfCity, KARACHI_DELIVERY_FEE, PAKISTAN_DELIVERY_FEE, INTERNATIONAL_CITY } from '../utils/delivery';
 import {
   preferShareSheet,
   copyCardToClipboard,
@@ -31,7 +32,9 @@ export const WhatsAppOrderModal: React.FC = () => {
     cart,
     subtotal,
     generateWhatsAppUrl,
-    discardPrescriptionCards
+    discardPrescriptionCards,
+    deliveryZone,
+    setDeliveryZone
   } = useCart();
   // re-render when prescription photos are added or wiped
   useSyncExternalStore(subscribeCards, getCardsVersion);
@@ -56,6 +59,15 @@ export const WhatsAppOrderModal: React.FC = () => {
 
   if (!isOrderModalOpen) return null;
 
+  // The city decides the delivery charge. If the customer picked a different area in the bag,
+  // start from that area's city so the charge shown matches what they chose.
+  const city = zoneOfCity(customer.city) === deliveryZone ? customer.city : defaultCityOf(deliveryZone);
+  const orderCustomer: CustomerOrderInfo = { ...customer, city };
+  const changeCity = (value: string) => {
+    setCustomer({ ...customer, city: value });
+    setDeliveryZone(zoneOfCity(value));
+  };
+
   const isSingle = !!orderTargetItem;
   const items = isSingle ? [orderTargetItem] : cart;
   const currentTotal = isSingle
@@ -70,12 +82,12 @@ export const WhatsAppOrderModal: React.FC = () => {
     }
 
     try {
-      localStorage.setItem('federal_customer_info', JSON.stringify(customer));
+      localStorage.setItem('federal_customer_info', JSON.stringify(orderCustomer));
     } catch (err) {
       console.error(err);
     }
 
-    const waUrl = generateWhatsAppUrl(customer, orderTargetItem);
+    const waUrl = generateWhatsAppUrl(orderCustomer, orderTargetItem);
     const attachments = attachmentsOf(items);
     // On laptops, put the first photo on the clipboard while we still have the click,
     // so it can be pasted straight into the WhatsApp chat.
@@ -215,7 +227,7 @@ export const WhatsAppOrderModal: React.FC = () => {
             <div className="pt-4 flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={() => {
-                  const waUrl = generateWhatsAppUrl(customer, orderTargetItem);
+                  const waUrl = generateWhatsAppUrl(orderCustomer, orderTargetItem);
                   window.open(waUrl, '_blank');
                 }}
                 className="px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2"
@@ -283,7 +295,7 @@ export const WhatsAppOrderModal: React.FC = () => {
                   );
                 })}
               </div>
-              <AdvancePaymentNotice total={currentTotal} />
+              <AdvancePaymentNotice itemsTotal={currentTotal} zone={deliveryZone} />
             </div>
 
             {/* Form */}
@@ -329,12 +341,13 @@ export const WhatsAppOrderModal: React.FC = () => {
                   <label className="block font-medium text-stone-800 mb-1">
                     City *
                   </label>
+                  <p className="text-[11px] text-stone-500 -mt-0.5 mb-1">Outside Karachi: Rs. {PAKISTAN_DELIVERY_FEE} delivery</p>
                   <select
-                    value={customer.city}
-                    onChange={e => setCustomer({ ...customer, city: e.target.value })}
+                    value={city}
+                    onChange={e => changeCity(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8E3D8] bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#C5A880]"
                   >
-                    <option value="Karachi">Karachi (Same Day)</option>
+                    <option value="Karachi">Karachi (Rs. {KARACHI_DELIVERY_FEE} delivery)</option>
                     <option value="Lahore">Lahore</option>
                     <option value="Islamabad / Rawalpindi">Islamabad / RWP</option>
                     <option value="Faisalabad">Faisalabad</option>
@@ -343,7 +356,7 @@ export const WhatsAppOrderModal: React.FC = () => {
                     <option value="Multan">Multan</option>
                     <option value="Hyderabad">Hyderabad</option>
                     <option value="Other Pakistan City">Other Pakistan City</option>
-                    <option value="International (USA/UK/Canada)">International (USA/UK/Canada)</option>
+                    <option value={INTERNATIONAL_CITY}>{INTERNATIONAL_CITY}</option>
                   </select>
                 </div>
 
@@ -379,7 +392,7 @@ export const WhatsAppOrderModal: React.FC = () => {
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E8E3D8] text-[11px] text-stone-600">
                 <div className="flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5 text-[#C5A880]" />
-                  <span>Nationwide & Global Shipping</span>
+                  <span>Secure Nationwide Delivery</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#C5A880]" />
