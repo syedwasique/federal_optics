@@ -28,6 +28,7 @@ import {
   Sparkles,
   ZoomIn
 } from 'lucide-react';
+import { sizedImage } from '../utils/img';
 
 // Standard contact lens optical powers:
 // 0.25 steps up to +/-6.00D, 0.50 steps after +/-6.00D up to +/-10.00D
@@ -235,19 +236,19 @@ export const ProductDetailPage: React.FC = () => {
             className="group relative aspect-4/3 sm:aspect-16/11 w-full bg-white rounded-3xl overflow-hidden border border-[#E8E3D8] hover:border-[#C5A880]/80 shadow-sm hover:shadow-md flex items-center justify-center p-4 sm:p-8 cursor-zoom-in transition-all duration-300"
           >
             {/* Top-Right Tap/Click to Zoom Badge */}
-            <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 group-hover:bg-stone-900 text-white text-xs font-medium shadow-md backdrop-blur-xs transition-all duration-200 group-hover:scale-105 pointer-events-none">
+            <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 group-hover:bg-stone-900 text-white text-xs font-medium shadow-md transition-all duration-200 group-hover:scale-105 pointer-events-none">
               <ZoomIn className="w-3.5 h-3.5 text-[#C5A880]" />
               <span className="hidden sm:inline">Click to Zoom & Inspect</span>
               <span className="sm:hidden">Tap to Zoom</span>
             </div>
 
             <img
-              src={activeGalleryImages[activeImageIndex] || activeGalleryImages[0]}
+              src={sizedImage(activeGalleryImages[activeImageIndex] || activeGalleryImages[0], 720)}
               alt={`${product.name} — ${selectedColor}`}
               className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
             />
             {activeGalleryImages.length > 1 && (
-              <div className="absolute bottom-4 right-4 px-3 py-1 rounded-full bg-stone-900/80 backdrop-blur-xs text-white text-xs font-medium pointer-events-none">
+              <div className="absolute bottom-4 right-4 px-3 py-1 rounded-full bg-stone-900/80 text-white text-xs font-medium pointer-events-none">
                 {(() => {
                   const activeImg = activeGalleryImages[activeImageIndex] || '';
                   if (activeImg.includes('how-to-wear')) return 'Guide: How to Wear';
@@ -315,7 +316,7 @@ export const ProductDetailPage: React.FC = () => {
                   >
                     <div className="w-18 h-14 overflow-hidden rounded-lg bg-[#FAF8F5] flex items-center justify-center">
                       <img
-                        src={img}
+                        src={sizedImage(img, 80)}
                         alt={`${product.name} ${selectedColor} ${angleLabel}`}
                         className="w-full h-full object-contain p-1"
                       />

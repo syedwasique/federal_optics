@@ -3,6 +3,7 @@ import type { Product } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useNavigation } from '../context/NavigationContext';
 import { ShoppingBag, Check } from 'lucide-react';
+import { sizedImage } from '../utils/img';
 
 const DISPOSABILITY_BADGE: Record<string, string> = {
   daily: 'Daily',
@@ -85,7 +86,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '
       {/* Lens disposability badge (frame measurements are kept in the product page's details, not on the card) */}
       {product.category === 'clear-contacts' ? (
         <div className="absolute top-2 right-2 @[15rem]:top-3 @[15rem]:right-3 z-10">
-          <span className="px-2.5 py-0.5 rounded-full bg-[#FAF8F5]/95 backdrop-blur-xs text-[#8C7048] text-[10px] font-semibold border border-[#E8E3D8] shadow-xs">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#FAF8F5] text-[#8C7048] text-[10px] font-semibold border border-[#E8E3D8] shadow-xs">
             {DISPOSABILITY_BADGE[product.disposability ?? ''] ?? 'Contact Lens'}
           </span>
         </div>
@@ -95,8 +96,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '
       <div className="relative aspect-square @[15rem]:aspect-4/3 w-full bg-[#FBF9F5] overflow-hidden flex items-center justify-center p-2 @[15rem]:p-3">
         {/* Angle 1: Primary View (Maintains smooth zoom animation on hover; only fades out when a genuine alternate angle exists) */}
         <img
-          src={primaryImage}
+          src={sizedImage(primaryImage, 360)}
           alt={product.name}
+          decoding="async"
           className={`w-full h-full object-contain transition-all duration-500 ease-out group-hover:scale-105 ${
             hasAlternateHover ? 'group-hover:opacity-0' : 'opacity-100'
           }`}
@@ -106,7 +108,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '
         {/* Angle 2: 3/4 Perspective Angle (Shows dynamically upon hover ONLY when genuine alternate angle exists) */}
         {hasAlternateHover && hoverImage && (
           <img
-            src={hoverImage}
+            src={sizedImage(hoverImage, 360)}
             alt={`${product.name} alternate perspective angle`}
             className="absolute inset-0 w-full h-full object-contain p-3 opacity-0 group-hover:opacity-100 transition-all duration-500 ease-out group-hover:scale-105 pointer-events-none"
             loading="lazy"
@@ -116,7 +118,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '
         {/* Multi-angle indicator pill: only displayed if product has more than 1 genuine perspective angle */}
         {hasAlternateHover && (
           <div className="absolute bottom-2.5 right-2.5 z-10 pointer-events-none transition-opacity duration-300 group-hover:opacity-0">
-            <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-white text-[10px] font-medium tracking-wide">
+            <span className="px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-medium tracking-wide">
               {genuineImages.length} {product.category === 'color-contacts' || product.category === 'clear-contacts' ? 'Views' : 'Angles'}
             </span>
           </div>
@@ -126,7 +128,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '
         <div className="absolute inset-x-3 bottom-3 hidden sm:flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-20">
           <button
             onClick={handleQuickAdd}
-            className="flex-1 py-2 px-3 rounded-full bg-[#121316]/90 hover:bg-[#121316] text-white text-xs font-semibold backdrop-blur-xs flex items-center justify-center gap-1.5 transition-all shadow-md"
+            className="flex-1 py-2 px-3 rounded-full bg-[#121316]/90 hover:bg-[#121316] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-md"
           >
             {justAdded ? (
               <>

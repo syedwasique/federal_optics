@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Check, Sparkles } from 'lucide-react';
 import type { Product } from '../data/products';
+import { sizedImage } from '../utils/img';
 import { useCart } from '../context/CartContext';
 import { useNavigation } from '../context/NavigationContext';
 
@@ -39,10 +40,10 @@ export const AccessorySuggestions: React.FC<{
                 aria-label={`View ${p.name}`}
               >
                 <img
-                  src={p.images[0]}
+                  src={sizedImage(p.images[0], 48)}
                   alt=""
                   loading="lazy"
-                  className="w-12 h-12 rounded-lg object-cover border border-[#E8E3D8] bg-[#FAF8F5]"
+                  className="w-12 h-12 rounded-lg object-contain p-0.5 border border-[#E8E3D8] bg-white"
                 />
               </button>
               <div className="min-w-0 flex-1">

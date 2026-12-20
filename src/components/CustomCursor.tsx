@@ -1,83 +1,70 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 
+/* Dot + lens-ring cursor for mouse users (hidden on touch screens).
+   It moves the two elements directly with a GPU transform once per frame instead of
+   re-rendering React on every mouse move, and the ring follows the pointer without a
+   trailing delay, so the page stays smooth and the cursor never feels like it lags. */
 export const CustomCursor: React.FC = () => {
-  const [pos, setPos] = useState({ x: -100, y: -100 });
-  const [isHovered, setIsHovered] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isTouch, setIsTouch] = useState(false);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Check if device supports fine pointer (mouse)
-    const isFinePointer = window.matchMedia('(pointer: fine)').matches;
-    if (!isFinePointer) {
-      setIsTouch(true);
-      return;
-    }
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    const dot = dotRef.current;
+    const ring = ringRef.current;
+    if (!dot || !ring) return;
 
-    const onMouseMove = (e: MouseEvent) => {
-      setPos({ x: e.clientX, y: e.clientY });
-      if (!isVisible) setIsVisible(true);
+    let x = -100;
+    let y = -100;
+    let hovered = false;
+    let frame = 0;
 
-      // Check if hovering over clickable elements
+    const paint = () => {
+      frame = 0;
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      ring.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      ring.style.scale = hovered ? '1.85' : '1';
+      dot.dataset.hover = hovered ? '1' : '';
+      ring.dataset.hover = hovered ? '1' : '';
+    };
+
+    const onMove = (e: MouseEvent) => {
+      x = e.clientX;
+      y = e.clientY;
       const target = e.target as HTMLElement | null;
-      if (target) {
-        const interactive = target.closest('button, a, input, select, textarea, [role="button"], .cursor-pointer');
-        setIsHovered(!!interactive);
-      }
+      hovered = !!target?.closest('button, a, input, select, textarea, label, summary, [role="button"], [role="radio"], [role="checkbox"], .cursor-pointer');
+      dot.style.opacity = '1';
+      ring.style.opacity = '1';
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    const hide = () => {
+      dot.style.opacity = '0';
+      ring.style.opacity = '0';
     };
 
-    const onMouseLeave = () => {
-      setIsVisible(false);
-    };
-
-    const onMouseEnter = () => {
-      setIsVisible(true);
-    };
-
-    window.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseleave', onMouseLeave);
-    document.addEventListener('mouseenter', onMouseEnter);
-
+    window.addEventListener('mousemove', onMove, { passive: true });
+    document.addEventListener('mouseleave', hide);
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseleave', onMouseLeave);
-      document.removeEventListener('mouseenter', onMouseEnter);
+      window.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseleave', hide);
+      if (frame) cancelAnimationFrame(frame);
     };
-  }, [isVisible]);
-
-  if (isTouch || !isVisible) return null;
+  }, []);
 
   return (
     <>
       {/* Small center dot */}
       <div
-        className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-75 ease-out"
-        style={{
-          left: `${pos.x}px`,
-          top: `${pos.y}px`,
-          width: isHovered ? '6px' : '4px',
-          height: isHovered ? '6px' : '4px',
-          backgroundColor: isHovered ? '#C5A880' : '#121316',
-        }}
+        ref={dotRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-[9999] w-1 h-1 rounded-full bg-[#121316] opacity-0 will-change-transform data-[hover=1]:bg-[#C5A880]"
       />
-
-      {/* Optical lens ring */}
+      {/* Optical lens ring (only its size and colour animate, never its position) */}
       <div
-        className="pointer-events-none fixed z-[9998] -translate-x-1/2 -translate-y-1/2 rounded-full border transition-all duration-300 ease-out flex items-center justify-center"
-        style={{
-          left: `${pos.x}px`,
-          top: `${pos.y}px`,
-          width: isHovered ? '48px' : '26px',
-          height: isHovered ? '48px' : '26px',
-          borderColor: isHovered ? 'rgba(197, 168, 128, 0.7)' : 'rgba(18, 19, 22, 0.25)',
-          backgroundColor: isHovered ? 'rgba(197, 168, 128, 0.06)' : 'transparent',
-          backdropFilter: isHovered ? 'blur(1px)' : 'none',
-        }}
-      >
-        {isHovered && (
-          <div className="w-1.5 h-1.5 rounded-full bg-[#C5A880]/40 animate-ping" />
-        )}
-      </div>
+        ref={ringRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-[9998] w-[26px] h-[26px] rounded-full border border-[rgba(18,19,22,0.25)] opacity-0 will-change-transform transition-[scale,border-color,background-color] duration-200 data-[hover=1]:border-[rgba(197,168,128,0.7)] data-[hover=1]:bg-[rgba(197,168,128,0.06)]"
+      />
     </>
   );
 };

@@ -4,6 +4,7 @@ import type { CartItem, CustomerOrderInfo } from '../context/CartContext';
 import { X, MessageSquare, ShieldCheck, Truck, CheckCircle2, ArrowRight, Copy, Download, Share2, Lock, FileImage } from 'lucide-react';
 import { describePowerShort } from '../utils/powerFormat';
 import { AdvancePaymentNotice } from './AdvancePaymentNotice';
+import { sizedImage } from '../utils/img';
 import { defaultCityOf, zoneOfCity, KARACHI_DELIVERY_FEE, PAKISTAN_DELIVERY_FEE, INTERNATIONAL_CITY } from '../utils/delivery';
 import {
   preferShareSheet,
@@ -273,9 +274,9 @@ export const WhatsAppOrderModal: React.FC = () => {
                     <div key={item.id || idx} className="pt-2 first:pt-0 flex items-center justify-between gap-3 text-xs">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <img
-                          src={item.product.images[0]}
+                          src={sizedImage(item.product.images[0], 40)}
                           alt={item.product.name}
-                          className="w-9 h-9 shrink-0 object-cover rounded-md border border-[#E8E3D8]"
+                          className="w-10 h-10 shrink-0 object-contain p-0.5 bg-white rounded-md border border-[#E8E3D8]"
                         />
                         <div className="min-w-0">
                           <p className="font-sans font-semibold text-stone-900 leading-snug">{item.product.name}</p>

@@ -3,6 +3,7 @@ import { useCart, FEDERAL_OPTICAL_PHONE, FEDERAL_OPTICAL_WHATSAPP_NUMBER } from 
 import { useNavigation } from '../context/NavigationContext';
 import { PRODUCTS } from '../data/products';
 import { searchProducts } from '../utils/productSearch';
+import { sizedImage } from '../utils/img';
 import {
   ShoppingBag,
   Search,
@@ -224,10 +225,10 @@ export const Header: React.FC = () => {
         className={`fixed top-0 left-0 right-0 z-40 w-full transition-all duration-300 ${
           isDarkBg
             ? isScrolled
-              ? 'bg-[#121316]/90 backdrop-blur-md shadow-xl border-b border-white/15'
-              : 'bg-black/25 backdrop-blur-xs border-b border-white/10'
+              ? 'bg-[#121316]/95 shadow-xl border-b border-white/15'
+              : 'bg-black/35 border-b border-white/10'
             : isScrolled
-              ? 'bg-[#FAF8F5]/95 backdrop-blur-md shadow-md border-b border-[#E8E3D8]'
+              ? 'bg-[#FAF8F5] shadow-md border-b border-[#E8E3D8]'
               : 'bg-[#FAF8F5] border-b border-[#E8E3D8]/60'
         }`}
       >
@@ -1126,10 +1127,10 @@ export const Header: React.FC = () => {
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <img
-                              src={prod.images[0]}
+                              src={sizedImage(prod.images[0], 48)}
                               alt=""
                               loading="lazy"
-                              className="w-12 h-12 shrink-0 object-cover rounded-md border border-[#E8E3D8] bg-white"
+                              className="w-12 h-12 shrink-0 object-contain p-0.5 rounded-md border border-[#E8E3D8] bg-white"
                             />
                             <div className="min-w-0">
                               <h4 className="font-sans font-semibold text-stone-900 text-sm leading-snug truncate">{prod.name}</h4>

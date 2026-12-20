@@ -1,4 +1,4 @@
-import React, { useSyncExternalStore } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { useCart } from '../context/CartContext';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, ShieldCheck, FileImage, Truck } from 'lucide-react';
 import { describePowerShort } from '../utils/powerFormat';
@@ -6,6 +6,7 @@ import { AdvancePaymentNotice } from './AdvancePaymentNotice';
 import { AccessorySuggestions } from './AccessorySuggestions';
 import { suggestedAccessoriesFor, suggestionTitleFor } from '../data/accessorySuggestions';
 import { getCard, getCardsVersion, subscribeCards } from '../utils/prescriptionCards';
+import { sizedImage } from '../utils/img';
 import type { DeliveryZone } from '../utils/delivery';
 import { KARACHI_DELIVERY_FEE, PAKISTAN_DELIVERY_FEE } from '../utils/delivery';
 
@@ -29,6 +30,16 @@ export const CartDrawer: React.FC = () => {
     deliveryZone,
     setDeliveryZone
   } = useCart();
+
+  // Stop the page behind the bag from scrolling while the bag is open
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isCartOpen]);
 
   if (!isCartOpen) return null;
 
@@ -96,11 +107,11 @@ export const CartDrawer: React.FC = () => {
             )}
           </div>
 
-          {/* Items + checkout: on phones they scroll together so the items are never squeezed;
-              from sm up the checkout stays pinned at the bottom as before */}
-          <div className="flex-1 min-h-0 flex flex-col max-sm:overflow-y-auto">
+          {/* Items, suggestions and totals scroll together on every screen size so the items are
+              never squeezed; the order button stays pinned at the bottom of the bag */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
           {/* Cart Items List */}
-          <div className="flex-1 sm:overflow-y-auto p-5 space-y-4 divide-y divide-[#E8E3D8]">
+          <div className="p-5 space-y-4 divide-y divide-[#E8E3D8]">
             {cart.length === 0 ? (
               <div className="text-center py-16 space-y-4">
                 <div className="w-16 h-16 mx-auto rounded-full bg-[#F3EFE8] flex items-center justify-center text-stone-400">
@@ -126,9 +137,9 @@ export const CartDrawer: React.FC = () => {
                 return (
                   <div key={item.id} className="pt-4 first:pt-0 flex gap-4">
                     <img
-                      src={item.product.images[0]}
+                      src={sizedImage(item.product.images[0], 80)}
                       alt={item.product.name}
-                      className="w-20 h-20 object-cover rounded-lg border border-[#E8E3D8] shrink-0 bg-white"
+                      className="w-20 h-20 object-contain p-1 rounded-lg border border-[#E8E3D8] shrink-0 bg-white"
                     />
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div>
@@ -236,7 +247,8 @@ export const CartDrawer: React.FC = () => {
 
           {/* Footer / Checkout */}
           {cart.length > 0 && (
-            <div className="p-5 border-t border-[#E8E3D8] bg-[#F3EFE8]/70 space-y-3">
+            <div className="border-t border-[#E8E3D8] bg-[#F3EFE8]/70">
+            <div className="p-5 pb-3 space-y-3">
               <div className="flex justify-between items-baseline text-sm">
                 <span className="text-stone-600 font-medium">Subtotal</span>
                 <span className="font-sans text-lg sm:text-xl font-bold text-stone-900 tabular-nums lining-nums">
@@ -244,7 +256,15 @@ export const CartDrawer: React.FC = () => {
                 </span>
               </div>
               <AdvancePaymentNotice itemsTotal={subtotal} zone={deliveryZone} />
+            </div>
 
+            </div>
+          )}
+          </div>
+
+          {/* Order button: outside the scrolling area so it is always visible */}
+          {cart.length > 0 && (
+            <div className="shrink-0 px-5 pt-3 pb-4 bg-[#F3EFE8] border-t border-[#E8E3D8] space-y-2">
               <button
                 onClick={() => {
                   setIsCartOpen(false);
@@ -262,7 +282,6 @@ export const CartDrawer: React.FC = () => {
               </div>
             </div>
           )}
-          </div>
         </div>
       </div>
     </div>
