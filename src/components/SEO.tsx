@@ -13,7 +13,7 @@ export interface SEOProps {
 export const BASE_URL = 'https://www.federaloptical.pk';
 const DEFAULT_TITLE = 'Federal Optical — Computerized Eye Clinic & Designer Eyewear Since 1975';
 const DEFAULT_DESCRIPTION = 'Karachi’s trusted family opticians since 1975. Shop designer eyeglasses, sunglasses, and contact lenses, or book your computerized eye exam. Serving Pakistan with fast nationwide delivery.';
-const DEFAULT_IMAGE = 'https://res.cloudinary.com/tyrukjzt/image/upload/v1794374921/federal-optics/assets/hero/hero-eyeglasses-desktop-1920.webp';
+const DEFAULT_IMAGE = 'https://www.federaloptical.pk/og-image.jpg';
 const SITE_NAME = 'Federal Optical';
 
 // Pre-built LocalBusiness / Optician schema for Federal Optical
